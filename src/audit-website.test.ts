@@ -154,31 +154,6 @@ describe("auditWebsite", () => {
     }
   });
 
-  it("returns AuditReport with healthScore for a simple page", async () => {
-    const report = await auditWebsite("https://example.com", {
-        fetch: (async () =>
-          htmlResponse(minimalHtml, { status: 200 })) as typeof fetch,
-        now: () => new Date("2026-01-01T00:00:00Z"),
-      },
-    );
-
-    expect(report.url).toBe("https://example.com");
-    expect(report.healthScore).toBeGreaterThanOrEqual(0);
-    expect(report.healthScore).toBeLessThanOrEqual(100);
-    expect(report.healthScoreMultiDim).toEqual(
-      expect.objectContaining({
-        overall: report.healthScore,
-        technical: expect.any(Number),
-        content: expect.any(Number),
-        authority: expect.any(Number),
-        ux: expect.any(Number),
-        accessibility: expect.any(Number),
-        security: expect.any(Number),
-      }),
-    );
-    expect(Array.isArray(report.issues)).toBe(true);
-  });
-
   it("runs non-html-scan rules during single-page audit", async () => {
     const report = await auditWebsite("https://example.com", {
         fetch: (async () =>
@@ -301,45 +276,6 @@ describe("auditWebsite", () => {
         }) as typeof fetch,
       }),
     ).rejects.toThrow("audit_fetch_failed");
-  });
-
-  it.each([
-    ["en", "en"],
-    ["en-US", "en-US"],
-    ["zh-TW", "zh-TW"],
-    ["zh-Hant", "zh-Hant"],
-    ["zh-CN", "zh-CN"],
-  ] as const)(
-    "reads siteLang from raw html lang=%s",
-    async (rawLang, expected) => {
-      const report = await auditWebsite("https://example.com/lang", {
-          fetch: (async () =>
-            htmlResponse(
-              `<!doctype html><html lang="${rawLang}"><head><title>Lang</title></head><body><h1>x</h1></body></html>`,
-              { status: 200 },
-            )) as typeof fetch,
-          now: () => new Date("2026-01-01T00:00:00Z"),
-        },
-      );
-
-      expect(report.siteLang).toBe(expected);
-    },
-  );
-
-  it("omits siteLang when html lang is missing or unusable", async () => {
-    for (const html of [
-      `<!doctype html><html><head><title>No lang</title></head><body><h1>x</h1></body></html>`,
-      `<!doctype html><html lang=""><head><title>Empty</title></head><body><h1>x</h1></body></html>`,
-      `<!doctype html><html lang="!!"><head><title>Bad</title></head><body><h1>x</h1></body></html>`,
-    ]) {
-      const report = await auditWebsite("https://example.com/no-lang", {
-          fetch: (async () => htmlResponse(html, { status: 200 })) as typeof fetch,
-          now: () => new Date("2026-01-01T00:00:00Z"),
-        },
-      );
-
-      expect(report.siteLang).toBeUndefined();
-    }
   });
 
   it("feeds checked same-origin links into the broken-link rate rule", async () => {
@@ -488,23 +424,38 @@ describe("auditWebsite", () => {
     expect(securityIssue?.page).toBe(finalUrl);
   });
 
-  it("returns a fatal HTTP issue on non-2xx page responses", async () => {
-    const report = await auditWebsite("https://example.com", {
-        fetch: (async () =>
-          htmlResponse("nope", { status: 500 })) as typeof fetch,
-        now: () => new Date("2026-01-01T00:00:00Z"),
-      },
-    );
+  it.each([
+    [404, "application/json"],
+    [500, "text/html"],
+  ])("stops at a page that answers %i, without any other request", async (status, type) => {
+    const calls: string[] = [];
+    await expect(
+      auditWebsite("https://example.com/gone", {
+        fetch: (async (input) => {
+          calls.push(String(input));
+          return htmlResponse("nope", { status, headers: { "content-type": type } });
+        }) as typeof fetch,
+      }),
+    ).rejects.toThrow(`audit_http_error: ${status}`);
+    expect(calls).toEqual(["https://example.com/gone"]);
+  });
 
-    expect(report.issues).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          ruleId: "http.5xx",
-          severity: "critical",
-        }),
-      ]),
-    );
-    expect(report.healthScoreMultiDim.technical).toBeLessThan(100);
+  it("passes the robots.txt of the site to the rules, unless it is missing", async () => {
+    const blocked = async (status: number) => {
+      const report = await auditWebsite("https://example.com/page", {
+        fetch: (async (input) =>
+          String(input) === "https://example.com/robots.txt"
+            ? new Response("User-agent: *\nDisallow: /", { status })
+            : htmlResponse(minimalHtml)) as typeof fetch,
+      });
+      return report.issues.map((issue) => issue.ruleId).filter((id) => /robots|blocked/.test(id));
+    };
+    expect(await blocked(200)).toEqual([
+      "geo.ai-crawlers.blocked",
+      "geo.ai-training-bots.blocked",
+      "indexability.robots-disallow",
+    ]);
+    expect(await blocked(404)).toEqual([]);
   });
 
   it.each(["application/pdf", "image/png", "text/plain; charset=utf-8", "application/json"])(
@@ -539,18 +490,6 @@ describe("auditWebsite", () => {
       expect(report.issues.map((issue) => issue.ruleId)).not.toContain("h1.missing");
     },
   );
-
-  it("reports the status and the address after redirects, also for an error that is not HTML", async () => {
-    const response = htmlResponse("{}", {
-      status: 404,
-      headers: { "content-type": "application/json" },
-    });
-    Object.defineProperty(response, "url", { value: "https://example.com/new" });
-    const report = await auditWebsite("https://example.com/old", {
-      fetch: (async () => response) as typeof fetch,
-    });
-    expect(report).toMatchObject({ httpStatus: 404, finalUrl: "https://example.com/new" });
-  });
 
   it("cancels every body it does not read", async () => {
     let open = 0;

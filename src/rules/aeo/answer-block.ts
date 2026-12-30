@@ -1,3 +1,4 @@
+import { findByTag } from "../../page-dom.js";
 import type { Rule } from "../types.js";
 
 const CJK_RE = /[\u4e00-\u9fff\u3400-\u4dbf]/g;
@@ -40,13 +41,10 @@ export const answerBlockRule: Rule = {
     const root = ctx.$("main").first();
     const container = root.length > 0 ? root : ctx.$("body").first();
     const openingText = normalizeText(container.text()).slice(0, OPENING_CHAR_LIMIT);
-    const hasDirectAnswer = container
-      .find("p")
-      .toArray()
-      .some((element) => {
-        const text = normalizeText(ctx.$(element).text());
-        return text.length > 0 && openingText.includes(text) && isDirectAnswer(text);
-      });
+    const hasDirectAnswer = findByTag(container, "p").some((element) => {
+      const text = normalizeText(ctx.$(element).text());
+      return text.length > 0 && openingText.includes(text) && isDirectAnswer(text);
+    });
 
     if (hasDirectAnswer) {
       return [];

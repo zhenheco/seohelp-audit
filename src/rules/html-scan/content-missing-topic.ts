@@ -7,12 +7,9 @@ export const contentMissingTopicRule: Rule = {
   run(ctx) {
     const keywordsContent =
       ctx.$('meta[name="keywords"]').attr("content") ?? "";
-    const keywords = keywordsContent
-      .split(/[,，]/)
-      .map((keyword) => keyword.trim())
-      .filter(
-        (keyword, index, all) => keyword && all.indexOf(keyword) === index,
-      );
+    const keywords = [
+      ...new Set(keywordsContent.split(/[,，]/).map((keyword) => keyword.trim())),
+    ].filter(Boolean);
 
     if (keywords.length === 0) {
       return [];
@@ -20,8 +17,8 @@ export const contentMissingTopicRule: Rule = {
 
     const blogLinkCount = ctx
       .$('a[href^="/blog/"], a[href*="://"][href*="/blog/"]')
-      .map((_index, element) => ctx.$(element).attr("href")?.trim() ?? "")
-      .get()
+      .toArray()
+      .map((element) => ctx.$(element).attr("href")?.trim() ?? "")
       .filter(Boolean).length;
 
     if (blogLinkCount >= 3) {

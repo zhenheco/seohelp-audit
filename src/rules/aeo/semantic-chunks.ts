@@ -1,3 +1,4 @@
+import { findByTag } from "../../page-dom.js";
 import type { Rule } from "../types.js";
 
 const CJK_RE = /[\u4e00-\u9fff\u3400-\u4dbf]/g;
@@ -20,7 +21,7 @@ export const semanticChunksRule: Rule = {
   run(ctx) {
     const root = ctx.$("main").first();
     const container = root.length > 0 ? root : ctx.$("body").first();
-    const h2Count = container.find("h2").length;
+    const h2Count = findByTag(container, "h2").length;
     const totalWords = wordCount(container.text());
 
     if (totalWords > LONG_PAGE_WORD_THRESHOLD && h2Count <= 1) {

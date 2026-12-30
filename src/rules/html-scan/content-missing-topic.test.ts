@@ -34,6 +34,14 @@ describe("contentMissingTopicRule", () => {
     expect(issues.map((issue) => issue.current)).toEqual(["seo", "audit"]);
   });
 
+  it("keeps the first of each repeated keyword, in page order", () => {
+    const issues = contentMissingTopicRule.run(
+      ctx('<meta name="keywords" content="b,,a, b ,c,a，SEO,seo">'),
+    ) as AuditIssue[];
+
+    expect(issues.map((issue) => issue.current)).toEqual(["b", "a", "c", "SEO", "seo"]);
+  });
+
   it("does not flag when at least three blog links exist", () => {
     const issues = contentMissingTopicRule.run(
       ctx(

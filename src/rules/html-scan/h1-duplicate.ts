@@ -12,10 +12,8 @@ export const h1DuplicateRule: Rule = {
     }
 
     const current = h1Elements
-      .map((_index, element) =>
-        ctx.$(element).text().trim().replace(/\s+/g, " "),
-      )
-      .get()
+      .toArray()
+      .map((element) => ctx.$(element).text().trim().replace(/\s+/g, " "))
       .join("|");
 
     return [

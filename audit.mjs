@@ -28,6 +28,12 @@ if (version[0] < 22 || (version[0] === 22 && version[1] < 12)) {
 } else if (!existsSync(fileURLToPath(cli))) {
   askForInstall();
 } else {
+  [process.stdout, process.stderr].forEach(function (stream) {
+    stream.on("error", function (error) {
+      // The program at the other end of a pipe, such as `head`, may stop reading early.
+      if (error.code !== "EPIPE") throw error;
+    });
+  });
   import(cli.href).then(
     function (module) {
       // Exit through exitCode, not process.exit(), which can cut off piped output.

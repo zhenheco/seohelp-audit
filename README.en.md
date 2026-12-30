@@ -10,6 +10,8 @@ During a check, your computer reads these directly from the site:
 - `/robots.txt`, `/llms.txt` and `/okf/index.md` on the same site
 - up to 25 links from the page to the same site, to see whether they open
 
+`robots.txt`, `llms.txt`, `okf/index.md` or a link may redirect to another site. The tool then follows it and reads from that site.
+
 ## Install
 
 You can follow these steps even if you have never used a terminal. You only do this once.
@@ -47,7 +49,7 @@ Open this address in your browser. It downloads a ZIP file:
 
 https://github.com/zhenheco/seohelp-audit/archive/refs/heads/main.zip
 
-Unzip it. On Windows, right-click the file and choose "Extract All". On a Mac, double-click it.
+Unzip it. On Windows, right-click the file and choose "Extract All". On a Mac, double-click it. Safari on a Mac may already have unzipped it. Then your Downloads folder contains a folder and there is nothing to unzip.
 
 You will see a folder named `seohelp-audit-main`. On Windows there may be another folder of the same name inside it. Keep opening folders until you see the file `package.json`. The folder that contains `package.json` is the one you need in the next step. If your computer hides file endings, the file is shown as `package`.
 
@@ -67,7 +69,7 @@ Type:
 npm install
 ```
 
-You will see some messages, including a line like `added 62 packages`. It is finished when you can type again. Lines starting with `warn` are reminders and can be ignored.
+You will see some messages, including a line like `added 62 packages`. The number can differ. It is finished when you can type again. Lines starting with `warn` are reminders and can be ignored.
 
 npm may report some `vulnerabilities`. They concern parsing of deliberately malicious pages and come from a package this tool uses. There is no fixed version yet. Do not run `npm audit fix --force` as npm suggests, because it breaks this tool.
 
@@ -85,7 +87,7 @@ You will see "Checking", then the report. If it says "This tool is not fully ins
 
 ## Use
 
-Put in the address of your own page. Reports are in Chinese unless you add `--lang en`:
+Put in the address of your own page. Open the page in your browser first and copy the full address from the address bar. This avoids a false finding caused by redirects (see [Limits](#limits)). Reports are in Chinese unless you add `--lang en`:
 
 ```
 node audit.mjs https://your-address --lang en
@@ -193,15 +195,16 @@ Findings are sorted by severity, then by impact. A problem that occurs many time
 - It checks one page at a time, not a whole site.
 - It does not measure loading speed, so the overall score is at most 89.
 - It does not run JavaScript. A page built in the browser looks empty here, and the report will say that headings or content are missing.
-- Some sites block automated tools, often with error code 403. You get no report then.
+- Some sites block automated tools, often with error code 403. You get no report then. If a site only blocks the link checks, working internal links may be reported as broken.
 - Pages that are not in UTF-8, such as old Big5 pages, may show garbled text.
 - Pages over 5 MB cannot be checked. The tool also stops if the page has not been read within 10 seconds.
 - The score is guidance. It does not promise a search ranking.
 
-In two cases the report counts a normal setting as a problem:
+In three cases the report counts a normal setting as a problem:
 
-- When the page is opened over https and contains a `<link>` tag whose address starts with `http://`, that address is counted as insecure. The official address (canonical) is also a `<link>` tag, so it is included, although browsers do not load it and it is no security risk. If your site already uses https, changing the official address to https is still a good idea.
+- When the page is opened over https and contains a `<link>` tag whose address starts with `http://`, that address is counted as insecure. A common example on WordPress sites is `<link rel="profile" href="http://gmpg.org/xfn/11">`, which you can ignore. The official address (canonical) is also a `<link>` tag, so it is included, although browsers do not load it and it is no security risk. If your site already uses https, changing the official address to https is still a good idea.
 - When the page contains a `<link rel="alternate">` tag without a language code (hreflang), it is counted as a language version error. RSS feed links use this tag, and WordPress sites often have several. If the link is for RSS or another format, you can ignore this item.
+- When the address you typed redirects to another domain (for example `example.com` to `www.example.com`) and the page's official address (canonical) correctly names the final domain, the report says the official address points to another domain. To avoid this, open the page in your browser first and copy the full address from the address bar.
 
 ## Problems
 

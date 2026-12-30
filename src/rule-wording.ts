@@ -236,28 +236,6 @@ export const RULE_WORDING: Record<string, RuleWording> = {
     ),
     replaces: ["設定 Referrer-Policy: strict-origin-when-cross-origin。"],
   },
-  "http.4xx": {
-    why: wording(
-      "打開這一頁時，網站回應「找不到」或「不允許」。訪客看不到內容，搜尋引擎通常也不會收錄。",
-      "When this page is opened, the site answers “not found” or “not allowed”. Visitors cannot see it, and search engines usually will not list it.",
-    ),
-    howTo: wording(
-      "確認網址是否正確。頁面還需要就把內容恢復；已經搬家就轉到新網址，並修正連到這裡的連結。",
-      "Check the address. Restore the page if you still need it, or redirect it to its new address, and fix the links that lead here.",
-    ),
-    replaces: ["修正頁面 URL、內部連結或回復有效內容，避免可索引頁面回傳 4xx。"],
-  },
-  "http.5xx": {
-    why: wording(
-      "網站主機在處理這一頁時出錯。訪客看不到內容，如果持續很久，搜尋引擎可能會把這一頁移除。",
-      "The server failed while preparing this page. Visitors cannot see it, and if it lasts, search engines may remove the page.",
-    ),
-    howTo: wording(
-      "請主機商或工程師查看錯誤紀錄，修好後確認頁面可以正常打開。",
-      "Ask your hosting provider or developer to check the error log, then confirm that the page opens normally.",
-    ),
-    replaces: ["排除伺服器錯誤，讓搜尋引擎取得穩定的 2xx HTML 回應。"],
-  },
   "indexability.noindex": {
     why: wording(
       "這一頁有一個設定，要求部分或全部搜尋引擎不要把它放進搜尋結果。如果你希望顧客搜尋得到這一頁，就必須移除。",

@@ -20,8 +20,6 @@ const SEVERITY_WEIGHT: Record<AuditIssue["severity"], number> = {
 
 const FATAL_CLASS_RULE_IDS = new Set([
   "indexability.noindex",
-  "http.4xx",
-  "http.5xx",
   "indexability.robots-disallow",
 ]);
 
@@ -75,8 +73,6 @@ const RULE_CATEGORY: Record<string, ScoreCategory> = {
   "image.no-dimensions": "ux",
   "hreflang.mismatch": "authority",
   "hreflang.missing-x-default": "authority",
-  "http.4xx": "technical",
-  "http.5xx": "technical",
   "indexability.noindex": "technical",
   "indexability.robots-disallow": "technical",
   "links.broken-rate": "technical",

@@ -31,20 +31,21 @@ export const imageOptimisationRule: Rule = {
   run(ctx) {
     const issues: AuditIssue[] = [];
 
+    // Everything around a WebP source, collected once instead of once per image.
+    const aroundWebp = new Set<unknown>();
+    ctx.$("source").each((_index, source) => {
+      if (ctx.$(source).attr("type")?.trim().toLowerCase() !== "image/webp") return;
+      for (let node = source.parent; node && !aroundWebp.has(node); node = node.parent) {
+        aroundWebp.add(node);
+      }
+    });
+
     ctx.$("img").each((index, element) => {
       const image = ctx.$(element);
       const src = image.attr("src")?.trim() ?? "";
       const selector = selectorForImage(src, index);
       const picture = image.parent("picture");
-      const hasWebpSource =
-        picture.length > 0 &&
-        picture
-          .find("source")
-          .toArray()
-          .some(
-            (source) =>
-              ctx.$(source).attr("type")?.trim().toLowerCase() === "image/webp",
-          );
+      const hasWebpSource = picture.length > 0 && aroundWebp.has(picture[0]);
 
       if (src && isLegacyFormat(src) && !hasWebpSource) {
         issues.push({

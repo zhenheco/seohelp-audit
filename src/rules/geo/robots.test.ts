@@ -1,5 +1,5 @@
 import * as cheerio from "cheerio/slim";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { RuleContext } from "../types.js";
 import {
   aiCrawlersBlockedRule,
@@ -9,13 +9,13 @@ import {
   parseRobots,
 } from "./robots.js";
 
-function ctx(fetchFn?: typeof fetch): RuleContext {
+function ctx(robotsTxt?: string | null): RuleContext {
   const html = "<html><body><main>Guide</main></body></html>";
   return {
     pageUrl: "https://example.com/path",
     html,
     $: cheerio.load(html),
-    ...(fetchFn && { fetch: fetchFn }),
+    robotsTxt,
   };
 }
 
@@ -45,22 +45,14 @@ describe("parseRobots", () => {
 
 describe("aiCrawlersBlockedRule", () => {
   it("flags search and citation bots fully blocked by robots.txt", async () => {
-    const fetchFn = vi.fn(async () =>
-      new Response(
-        `
+    const robotsTxt = `
           User-agent: OAI-SearchBot
           User-agent: PerplexityBot
           Disallow: /
-        `,
-        { status: 200 },
-      ),
-    ) as unknown as typeof fetch;
+        `;
 
-    const issues = await aiCrawlersBlockedRule.run(ctx(fetchFn));
+    const issues = await aiCrawlersBlockedRule.run(ctx(robotsTxt));
 
-    expect(fetchFn).toHaveBeenCalledWith("https://example.com/robots.txt", {
-      signal: expect.any(AbortSignal),
-    });
     expect(issues).toEqual([
       expect.objectContaining({
         ruleId: "geo.ai-crawlers.blocked",
@@ -70,31 +62,22 @@ describe("aiCrawlersBlockedRule", () => {
     ]);
   });
 
-  it("skips when fetch is unavailable or robots.txt cannot be read", async () => {
+  it("skips when robots.txt is not given or cannot be read", async () => {
     await expect(aiCrawlersBlockedRule.run(ctx())).resolves.toEqual([]);
-    await expect(
-      aiCrawlersBlockedRule.run(
-        ctx((async () => new Response("missing", { status: 404 })) as typeof fetch),
-      ),
-    ).resolves.toEqual([]);
+    await expect(aiCrawlersBlockedRule.run(ctx(null))).resolves.toEqual([]);
   });
 
   it("downgrades search bot blocks when some paths are allowed", async () => {
-    const fetchFn = vi.fn(async () =>
-      new Response(
-        `
+    const robotsTxt = `
           User-agent: *
           Disallow: /
           Allow: /blog
           Allow: /docs
           Allow: /news
           Allow: /about
-        `,
-        { status: 200 },
-      ),
-    ) as unknown as typeof fetch;
+        `;
 
-    const issues = await aiCrawlersBlockedRule.run(ctx(fetchFn));
+    const issues = await aiCrawlersBlockedRule.run(ctx(robotsTxt));
 
     expect(issues).toEqual([
       expect.objectContaining({
@@ -110,9 +93,7 @@ describe("aiCrawlersBlockedRule", () => {
   });
 
   it("uses the exact search bot group instead of wildcard allowances", async () => {
-    const fetchFn = vi.fn(async () =>
-      new Response(
-        `
+    const robotsTxt = `
           User-agent: *
           Disallow: /
           Allow: /blog
@@ -131,12 +112,9 @@ describe("aiCrawlersBlockedRule", () => {
 
           User-agent: Applebot
           Allow: /
-        `,
-        { status: 200 },
-      ),
-    ) as unknown as typeof fetch;
+        `;
 
-    const issues = await aiCrawlersBlockedRule.run(ctx(fetchFn));
+    const issues = await aiCrawlersBlockedRule.run(ctx(robotsTxt));
 
     expect(issues).toEqual([
       expect.objectContaining({
@@ -151,20 +129,15 @@ describe("aiCrawlersBlockedRule", () => {
   });
 
   it("does not block an exact search bot group allowed at root even when wildcard disallows root", async () => {
-    const fetchFn = vi.fn(async () =>
-      new Response(
-        `
+    const robotsTxt = `
           User-agent: *
           Disallow: /
 
           User-agent: OAI-SearchBot
           Allow: /
-        `,
-        { status: 200 },
-      ),
-    ) as unknown as typeof fetch;
+        `;
 
-    const issues = await aiCrawlersBlockedRule.run(ctx(fetchFn));
+    const issues = await aiCrawlersBlockedRule.run(ctx(robotsTxt));
 
     expect(issues).toEqual([
       expect.objectContaining({
@@ -177,19 +150,14 @@ describe("aiCrawlersBlockedRule", () => {
   });
 
   it("starts a new group when a user-agent follows wildcard rules without a blank line", async () => {
-    const fetchFn = vi.fn(async () =>
-      new Response(
-        `
+    const robotsTxt = `
           User-agent: *
           Disallow: /
           User-agent: OAI-SearchBot
           Allow: /
-        `,
-        { status: 200 },
-      ),
-    ) as unknown as typeof fetch;
+        `;
 
-    const issues = await aiCrawlersBlockedRule.run(ctx(fetchFn));
+    const issues = await aiCrawlersBlockedRule.run(ctx(robotsTxt));
 
     expect(issues).toEqual([
       expect.objectContaining({
@@ -202,38 +170,28 @@ describe("aiCrawlersBlockedRule", () => {
   });
 
   it("merges duplicate exact search bot groups before checking root access", async () => {
-    const fetchFn = vi.fn(async () =>
-      new Response(
-        `
+    const robotsTxt = `
           User-agent: OAI-SearchBot
           Disallow: /
 
           User-agent: OAI-SearchBot
           Allow: /
-        `,
-        { status: 200 },
-      ),
-    ) as unknown as typeof fetch;
+        `;
 
-    await expect(aiCrawlersBlockedRule.run(ctx(fetchFn))).resolves.toEqual([]);
+    await expect(aiCrawlersBlockedRule.run(ctx(robotsTxt))).resolves.toEqual([]);
   });
 
   it("keeps severity critical when one search bot is fully blocked and another has partial allowance", async () => {
-    const fetchFn = vi.fn(async () =>
-      new Response(
-        `
+    const robotsTxt = `
           User-agent: OAI-SearchBot
           Disallow: /
           Allow: /blog
 
           User-agent: Claude-SearchBot
           Disallow: /
-        `,
-        { status: 200 },
-      ),
-    ) as unknown as typeof fetch;
+        `;
 
-    const issues = await aiCrawlersBlockedRule.run(ctx(fetchFn));
+    const issues = await aiCrawlersBlockedRule.run(ctx(robotsTxt));
 
     expect(issues).toEqual([
       expect.objectContaining({
@@ -249,18 +207,13 @@ describe("aiCrawlersBlockedRule", () => {
   });
 
   it("continues to use wildcard-only allowances for search bots", async () => {
-    const fetchFn = vi.fn(async () =>
-      new Response(
-        `
+    const robotsTxt = `
           User-agent: *
           Disallow: /
           Allow: /blog
-        `,
-        { status: 200 },
-      ),
-    ) as unknown as typeof fetch;
+        `;
 
-    const issues = await aiCrawlersBlockedRule.run(ctx(fetchFn));
+    const issues = await aiCrawlersBlockedRule.run(ctx(robotsTxt));
 
     expect(issues).toEqual([
       expect.objectContaining({
@@ -273,42 +226,29 @@ describe("aiCrawlersBlockedRule", () => {
   });
 
   it("skips search bot blocks when root is allowed at the same length", async () => {
-    const fetchFn = vi.fn(async () =>
-      new Response(
-        `
+    const robotsTxt = `
           User-agent: *
           Disallow: /
           Allow: /
-        `,
-        { status: 200 },
-      ),
-    ) as unknown as typeof fetch;
+        `;
 
-    await expect(aiCrawlersBlockedRule.run(ctx(fetchFn))).resolves.toEqual([]);
+    await expect(aiCrawlersBlockedRule.run(ctx(robotsTxt))).resolves.toEqual([]);
   });
 });
 
 describe("aiTrainingBotsBlockedRule", () => {
-  it("flags training bots blocked by robots.txt without a second fetch", async () => {
-    const fetchFn = vi.fn(async () =>
-      new Response(
-        `
+  it("flags training bots blocked by robots.txt", async () => {
+    const robotsTxt = `
           User-agent: OAI-SearchBot
           Disallow: /
 
           User-agent: GPTBot
           User-agent: Google-Extended
           Disallow: /
-        `,
-        { status: 200 },
-      ),
-    ) as unknown as typeof fetch;
-    const ruleCtx = ctx(fetchFn);
+        `;
 
-    await aiCrawlersBlockedRule.run(ruleCtx);
-    const issues = await aiTrainingBotsBlockedRule.run(ruleCtx);
+    const issues = await aiTrainingBotsBlockedRule.run(ctx(robotsTxt));
 
-    expect(fetchFn).toHaveBeenCalledTimes(1);
     expect(issues).toEqual([
       expect.objectContaining({
         ruleId: "geo.ai-training-bots.blocked",
@@ -319,18 +259,13 @@ describe("aiTrainingBotsBlockedRule", () => {
   });
 
   it("keeps training bot severity info when some paths are allowed", async () => {
-    const fetchFn = vi.fn(async () =>
-      new Response(
-        `
+    const robotsTxt = `
           User-agent: GPTBot
           Disallow: /
           Allow: /blog
-        `,
-        { status: 200 },
-      ),
-    ) as unknown as typeof fetch;
+        `;
 
-    const issues = await aiTrainingBotsBlockedRule.run(ctx(fetchFn));
+    const issues = await aiTrainingBotsBlockedRule.run(ctx(robotsTxt));
 
     expect(issues).toEqual([
       expect.objectContaining({
@@ -343,34 +278,24 @@ describe("aiTrainingBotsBlockedRule", () => {
   });
 
   it("skips training bot blocks when root is allowed at the same length", async () => {
-    const fetchFn = vi.fn(async () =>
-      new Response(
-        `
+    const robotsTxt = `
           User-agent: GPTBot
           Disallow: /
           Allow: /
-        `,
-        { status: 200 },
-      ),
-    ) as unknown as typeof fetch;
+        `;
 
-    await expect(aiTrainingBotsBlockedRule.run(ctx(fetchFn))).resolves.toEqual([]);
+    await expect(aiTrainingBotsBlockedRule.run(ctx(robotsTxt))).resolves.toEqual([]);
   });
 
   it("keeps wildcard training bots blocked when a later exact user-agent is allowed without a blank line", async () => {
-    const fetchFn = vi.fn(async () =>
-      new Response(
-        `
+    const robotsTxt = `
           User-agent: *
           Disallow: /
           User-agent: OAI-SearchBot
           Allow: /
-        `,
-        { status: 200 },
-      ),
-    ) as unknown as typeof fetch;
+        `;
 
-    const issues = await aiTrainingBotsBlockedRule.run(ctx(fetchFn));
+    const issues = await aiTrainingBotsBlockedRule.run(ctx(robotsTxt));
 
     expect(issues).toEqual([
       expect.objectContaining({

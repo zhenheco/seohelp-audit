@@ -67,6 +67,8 @@ describe("arguments", () => {
   it.each([
     ["example.com", "https://example.com/"],
     [" example.com/a?b=1 ", "https://example.com/a?b=1"],
+    ["example.com/a?b=1#top", "https://example.com/a?b=1"],
+    ["https://example.com/#", "https://example.com/"],
     ["localhost:3000", "https://localhost:3000/"],
     ["http://127.0.0.1:8080/x", "http://127.0.0.1:8080/x"],
     ["HTTP://Example.com", "http://example.com/"],

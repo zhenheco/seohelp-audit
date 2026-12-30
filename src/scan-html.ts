@@ -1,4 +1,4 @@
-import * as cheerio from "cheerio/slim";
+import { loadPage } from "./page-dom.js";
 import { htmlScanRules } from "./rules/index.js";
 import { runRules } from "./rules/run.js";
 import type { RuleContext } from "./rules/types.js";
@@ -10,7 +10,7 @@ interface ScanHtmlInput {
 }
 
 export function scanHtml(input: ScanHtmlInput): AuditIssue[] {
-  const $ = cheerio.load(input.html);
+  const $ = loadPage(input.html);
   const ctx: RuleContext = { pageUrl: input.pageUrl, html: input.html, $ };
   const result = runRules(ctx, htmlScanRules);
 

@@ -1,8 +1,4 @@
-import type { Rule, RuleContext } from "../types.js";
-import {
-  DEFAULT_MAX_METADATA_RESPONSE_BYTES,
-  fetchTextWithLimits,
-} from "../../fetch-limits.js";
+import type { Rule } from "../types.js";
 
 const SEARCH_CITATION_BOTS = [
   "OAI-SearchBot",
@@ -19,64 +15,10 @@ const TRAINING_BOTS = [
   "Applebot-Extended",
 ] as const;
 
-const robotsCache = new WeakMap<RuleContext, Promise<string | null>>();
-
 interface RobotsGroup {
   agents: string[];
   disallows: string[];
   allows: string[];
-}
-
-function robotsUrl(pageUrl: string): string | null {
-  try {
-    return new URL("/robots.txt", pageUrl).href;
-  } catch {
-    return null;
-  }
-}
-
-async function fetchRobots(ctx: RuleContext): Promise<string | null> {
-  const cached = robotsCache.get(ctx);
-  if (cached) {
-    return cached;
-  }
-
-  const robotsPromise = readRobots(ctx);
-  robotsCache.set(ctx, robotsPromise);
-  return robotsPromise;
-}
-
-async function readRobots(ctx: RuleContext): Promise<string | null> {
-  if (ctx.robotsTxt !== undefined) {
-    return ctx.robotsTxt;
-  }
-
-  if (!ctx.fetch) {
-    return null;
-  }
-
-  const url = robotsUrl(ctx.pageUrl);
-  if (!url) {
-    return null;
-  }
-
-  try {
-    const { response, text } = await fetchTextWithLimits(
-      ctx.fetch,
-      url,
-      undefined,
-      {
-        maxBytes: DEFAULT_MAX_METADATA_RESPONSE_BYTES,
-        tooLargeErrorCode: "robots_too_large",
-      },
-    );
-    if (!response.ok) {
-      return null;
-    }
-    return text;
-  } catch {
-    return null;
-  }
 }
 
 export function parseRobots(text: string): RobotsGroup[] {
@@ -279,12 +221,11 @@ export const aiCrawlersBlockedRule: Rule = {
   category: "geo",
   defaultSeverity: "critical",
   async run(ctx) {
-    const robotsText = await fetchRobots(ctx);
-    if (!robotsText) {
+    if (!ctx.robotsTxt) {
       return [];
     }
 
-    const blocked = blockedBots(robotsText, SEARCH_CITATION_BOTS);
+    const blocked = blockedBots(ctx.robotsTxt, SEARCH_CITATION_BOTS);
     if (blocked.bots.length === 0) {
       return [];
     }
@@ -311,12 +252,11 @@ export const aiTrainingBotsBlockedRule: Rule = {
   category: "geo",
   defaultSeverity: "info",
   async run(ctx) {
-    const robotsText = await fetchRobots(ctx);
-    if (!robotsText) {
+    if (!ctx.robotsTxt) {
       return [];
     }
 
-    const blocked = blockedBots(robotsText, TRAINING_BOTS);
+    const blocked = blockedBots(ctx.robotsTxt, TRAINING_BOTS);
     if (blocked.bots.length === 0) {
       return [];
     }

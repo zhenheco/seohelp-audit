@@ -42,9 +42,10 @@ export const cjkReadabilityRule = {
   defaultSeverity: "info",
   run(ctx) {
     const issues: AuditIssue[] = [];
+    // Not cheerio's own map(), which copies its whole result for every element.
     const paragraphs = ctx.$("p")
-      .map((_index, element) => ctx.$(element).text().trim().replace(/\s+/g, " "))
-      .get()
+      .toArray()
+      .map((element) => ctx.$(element).text().trim().replace(/\s+/g, " "))
       .filter(Boolean);
 
     paragraphs.forEach((paragraph, index) => {

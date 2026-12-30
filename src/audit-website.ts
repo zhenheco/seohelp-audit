@@ -1,4 +1,4 @@
-import * as cheerio from "cheerio/slim";
+import { loadPage } from "./page-dom.js";
 import { scanHtml } from "./scan-html.js";
 import { scoreHealthMultiDim } from "./score.js";
 import type { AuditReport, AuditWebsiteDeps } from "./types.js";
@@ -40,9 +40,12 @@ export async function auditWebsite(
     }
     throw new Error("audit_fetch_failed", { cause });
   }
+  if (!response.ok) {
+    throw new Error(`audit_http_error: ${response.status}`);
+  }
   const pageUrl = response.url || url;
   const robotsTxt = await fetchRobotsText(fetchFn, pageUrl);
-  const $ = cheerio.load(html);
+  const $ = loadPage(html);
   const htmlIssues = scanHtml({ html, pageUrl: url });
   const ruleCtx: RuleContext = {
     pageUrl,
@@ -61,28 +64,15 @@ export async function auditWebsite(
   const healthScoreMultiDim = scoreHealthMultiDim(issues, {
     overallCap: OVERALL_CAP_WITHOUT_SPEED,
   });
-  const report: AuditReport = {
+
+  return {
     url,
     finalUrl: pageUrl,
-    httpStatus: response.status,
     scannedAt: now().toISOString(),
     healthScore: healthScoreMultiDim.overall,
     healthScoreMultiDim,
     issues,
   };
-
-  const siteLang = extractHtmlLang(html);
-  if (siteLang) {
-    report.siteLang = siteLang;
-  }
-
-  return report;
-}
-
-function extractHtmlLang(rawHtml: string): string | undefined {
-  const match = rawHtml.match(/<html\b[^>]*\blang\s*=\s*["']?\s*([a-zA-Z]{2,3}(?:-[a-zA-Z0-9]+)?)/i);
-  const value = match?.[1]?.trim();
-  return value || undefined;
 }
 
 async function collectInternalLinkChecks(

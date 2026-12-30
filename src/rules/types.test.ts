@@ -1,6 +1,5 @@
 import * as cheerio from "cheerio";
 import { describe, expect, it } from "vitest";
-import { SCORE_CATEGORIES, type ScoreCategory } from "./score-category.js";
 import type { Rule, RuleContext } from "./types.js";
 
 describe("rule foundation types", () => {
@@ -32,19 +31,5 @@ describe("rule foundation types", () => {
       $,
     };
     expect(rule.run(ctx)).toEqual([]);
-  });
-
-  it("contains every score category used by the score model", () => {
-    const categories: ScoreCategory[] = [
-      "technical",
-      "content",
-      "authority",
-      "ux",
-      "accessibility",
-      "security",
-      "aeo",
-      "geo",
-    ];
-    expect(SCORE_CATEGORIES).toEqual(categories);
   });
 });

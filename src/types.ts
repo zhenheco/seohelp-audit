@@ -38,15 +38,11 @@ export interface AuditReport {
   url: string;
   /** The address that answered, after redirects. */
   finalUrl: string;
-  /** Outside 200-299 the body is not read, so the page findings mean nothing. */
-  httpStatus: number;
   scannedAt: string;
   /** Same number as `healthScoreMultiDim.overall`. */
   healthScore: number;
   healthScoreMultiDim: HealthScore;
   issues: AuditIssue[];
-  /** BCP-47 language from `<html lang>`, when present. */
-  siteLang?: string;
 }
 
 export interface AuditWebsiteDeps {

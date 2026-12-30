@@ -78,6 +78,8 @@ const PATTERNS: Array<[RegExp, keyof typeof MESSAGES]> = [
 
 export function fetchPageError(error: unknown, lang: WordingLang): PageError {
   const details = errorDetails(error);
+  const status = /^audit_http_error: (\d+)$/.exec(details[0] ?? "")?.[1];
+  if (status) return httpPageError(Number(status), lang);
   const match = PATTERNS.find(([pattern]) => details.some((detail) => pattern.test(detail)));
   const code = match?.[1] ?? "unknown";
   return { code, message: MESSAGES[code][lang] };
@@ -114,6 +116,6 @@ function statusWording(status: number): Wording {
   );
 }
 
-export function httpPageError(status: number, lang: WordingLang): PageError {
+function httpPageError(status: number, lang: WordingLang): PageError {
   return { code: "http_error", message: statusWording(status)[lang], httpStatus: status };
 }

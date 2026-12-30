@@ -80,6 +80,16 @@ describe("node audit.mjs", () => {
     expect(Buffer.byteLength(stdout)).toBeGreaterThan(65_536);
   }, 30_000);
 
+  it("ends quietly when the program at the other end of the pipe stops reading", async () => {
+    // Closed before the server below can answer, so the report always meets a closed pipe.
+    const child = spawn(process.execPath, [entry, base]);
+    child.stdout.destroy();
+    let stderr = "";
+    child.stderr.setEncoding("utf8").on("data", (text) => (stderr += text));
+    const code = await new Promise((resolve) => child.on("close", resolve));
+    expect({ code, stderr }).toEqual({ code: 0, stderr: expect.not.stringMatching(/EPIPE|\bat /) });
+  }, 30_000);
+
   it.each([
     ["/missing", "http_error"],
     ["/loop", "redirect_loop"],

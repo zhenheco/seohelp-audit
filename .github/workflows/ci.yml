@@ -14,7 +14,8 @@ concurrency:
 
 jobs:
   ci:
-    # Outside pull requests must never reach our own runner, so it is used only while the repo is private.
+    # This expression only chooses the runner. A pull request from a fork can change this file,
+    # so keeping public repositories off our own runner is enforced on the runner side.
     # github-hosted: public repo
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted","linux","x64"]') || 'ubuntu-latest' }}
     timeout-minutes: 15

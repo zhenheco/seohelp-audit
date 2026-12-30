@@ -22,11 +22,11 @@ export const hreflangConsistencyRule: Rule = {
   defaultSeverity: "warning",
   run(ctx) {
     const parsedLinks: HreflangLink[] = ctx.$('link[rel="alternate"]')
-      .map((_index, element) => ({
+      .toArray()
+      .map((element) => ({
         lang: ctx.$(element).attr("hreflang")?.trim() ?? "",
         href: ctx.$(element).attr("href")?.trim() ?? "",
-      }))
-      .get();
+      }));
 
     const issues: AuditIssue[] = [];
 

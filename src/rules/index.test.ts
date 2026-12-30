@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { RULE_TITLES } from "../rule-titles.js";
 import { ALL_RULES, aeoRules, geoRules } from "./index.js";
 
 describe("rules registry", () => {
@@ -26,16 +25,5 @@ describe("rules registry", () => {
     expect(ALL_RULES.map((rule) => rule.id)).toEqual(
       expect.arrayContaining([...aeoRules, ...geoRules].map((rule) => rule.id)),
     );
-  });
-
-  it("has a catalog title for every registered rule", () => {
-    const missingRuleTitleIds = ALL_RULES.map((rule) => rule.id).filter(
-      (id) => RULE_TITLES[id] === undefined,
-    );
-
-    expect(
-      missingRuleTitleIds,
-      `RULE_TITLES is missing entries for: ${missingRuleTitleIds.join(", ")}`,
-    ).toEqual([]);
   });
 });

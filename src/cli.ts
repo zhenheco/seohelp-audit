@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 import { auditWebsite } from "./audit-website.js";
 import { cleanText } from "./clean-text.js";
-import { fetchPageError, httpPageError, type PageError } from "./page-error.js";
+import { fetchPageError, type PageError } from "./page-error.js";
 import { jsonReport, textReport } from "./report.js";
 import type { WordingLang } from "./rule-titles.js";
 import { wording, type Wording } from "./rule-wording.js";
@@ -46,6 +46,8 @@ export function normalizeUrl(input: string): string | undefined {
   const hasScheme = /^(https?:|[a-z][a-z0-9+.-]*:\/\/)/i.test(text);
   try {
     const url = new URL(hasScheme ? text : `https://${text}`);
+    // The part after # never reaches the site, so it would look like a redirect.
+    url.hash = "";
     // fetch refuses addresses that contain a user name or password.
     const usable = /^https?:$/.test(url.protocol) && !url.username && !url.password;
     return usable ? url.href : undefined;
@@ -122,9 +124,6 @@ export async function main(args: string[], deps: CliDeps): Promise<number> {
   deps.stderr(`${CHECKING[lang]}\n`);
   try {
     const report = await auditWebsite(url, deps);
-    if (report.httpStatus < 200 || report.httpStatus > 299) {
-      return fail(httpPageError(report.httpStatus, lang));
-    }
     deps.stdout(json ? jsonReport(report, lang) : `\n${textReport(report, lang)}`);
     return 0;
   } catch (error) {

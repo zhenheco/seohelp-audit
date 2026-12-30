@@ -111,8 +111,6 @@ describe("ALL_RULES", () => {
       "hreflang.mismatch",
     ]);
     expect(httpStatusRules.map((rule) => rule.id)).toEqual([
-      "http.4xx",
-      "http.5xx",
       "indexability.noindex",
       "indexability.robots-disallow",
     ]);

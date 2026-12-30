@@ -175,15 +175,6 @@ const CURRENT: Record<string, Translate> = {
   "security.missing-hsts": headerMissing("Strict-Transport-Security"),
   "security.missing-x-frame-options": headerMissing("X-Frame-Options"),
   "security.missing-referrer-policy": headerMissing("Referrer-Policy"),
-  "http.4xx": firstOf(
-    exact("HTTP 404", "網站回應錯誤代碼 404（找不到頁面）。", "The site answered with error code 404 (page not found)."),
-    pattern("HTTP (\\d+)", (code) =>
-      wording(`網站回應錯誤代碼 ${code}。`, `The site answered with error code ${code}.`),
-    ),
-  ),
-  "http.5xx": pattern("HTTP (\\d+)", (code) =>
-    wording(`網站主機回應錯誤代碼 ${code}。`, `The server answered with error code ${code}.`),
-  ),
   "indexability.noindex": (raw) =>
     wording(
       `目前設定為「${raw}」，部分或全部搜尋引擎不會收錄這一頁。`,

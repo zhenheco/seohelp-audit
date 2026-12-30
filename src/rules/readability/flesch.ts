@@ -1,5 +1,8 @@
 import type { AuditIssue } from "../../types.js";
+import { textWithout } from "../../page-dom.js";
 import type { Rule } from "../types.js";
+
+const NOT_MAIN_TEXT = new Set(["nav", "footer", "header", "script", "style"]);
 
 function words(text: string): string[] {
   return text.toLowerCase().match(/[a-z]+(?:'[a-z]+)?/g) ?? [];
@@ -45,10 +48,13 @@ function estimateGrade(text: string): number | undefined {
 }
 
 function mainText(ctx: Parameters<Rule["run"]>[0]): string {
-  const body = ctx.$("body").clone();
-  body.find("nav, footer, header, script, style").remove();
-
-  return body.text().replace(/\s+/g, " ").trim();
+  return ctx
+    .$("body")
+    .toArray()
+    .map((body) => textWithout(body, NOT_MAIN_TEXT))
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export const fleschReadabilityRule: Rule = {

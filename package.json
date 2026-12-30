@@ -1,0 +1,34 @@
+{
+  "name": "seohelp-audit",
+  "version": "0.1.0",
+  "description": "Checks one web page for SEO problems.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "bin": {
+    "seohelp-audit": "audit.mjs"
+  },
+  "files": [
+    "dist",
+    "audit.mjs",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "typecheck": "tsc",
+    "prepare": "npm run build"
+  },
+  "dependencies": {
+    "cheerio": "^1.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.19",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

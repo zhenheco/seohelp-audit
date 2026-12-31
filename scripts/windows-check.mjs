@@ -95,11 +95,22 @@ async function extract(zip) {
   return folder;
 }
 
-/** README steps 3 to 7. */
-async function followReadme(folder) {
-  const result = await cmd(`node -v && cd /d "${folder}" && npm install && node audit.mjs ${page}`, temp);
-  expectReport(result);
-  expect(/^v\d+\./.test(result.stdout) && /added \d+ packages/.test(result.stdout), "a Node.js version and npm's `added` line", result);
+// On a pull request the ZIP still holds main's version, whose wording may differ from what this script expects.
+const onPullRequest = process.env.GITHUB_EVENT_NAME === "pull_request";
+const isDownloadedReport = (result) =>
+  onPullRequest ? result.code === 0 && result.stdout.trim() !== "" : isReport(result);
+const expectDownloadedReport = (result) =>
+  onPullRequest ? expect(isDownloadedReport(result), "exit code 0 and a non-empty report", result) : expectReport(result);
+
+/** README steps up to `npm install`. The audit runs separately, so its output cannot pass for npm's. */
+const install = (folder) => cmd(`node -v && cd /d "${folder}" && npm install`, temp);
+
+function expectInstalled(result) {
+  expect(
+    result.code === 0 && /^v\d+\./.test(result.stdout) && /added \d+ packages/.test(result.stdout),
+    "exit code 0, a Node.js version and npm's `added` line",
+    result,
+  );
 }
 
 let consoleRuns = 0;
@@ -126,6 +137,12 @@ function networkProblem({ code, httpStatus } = {}) {
   if (code === "http_error" && (httpStatus >= 500 || httpStatus === 429)) return `${code} ${httpStatus}`;
   return undefined;
 }
+
+/** The same for `npm install`, from npm's own `npm error code X` line. */
+const npmNetworkProblem = ({ code, stderr }) =>
+  code === 0
+    ? undefined
+    : /^npm error code (ENOTFOUND|EAI_AGAIN|ETIMEDOUT|ECONNRESET|ECONNREFUSED|ERR_SOCKET_TIMEOUT|E429|E5\d\d)\s*$/m.exec(stderr)?.[1];
 
 class Skipped extends Error {}
 
@@ -186,7 +203,8 @@ try {
     ]);
     expect(archive.code === 0, "exit code 0", archive);
     await extract(zip);
-    await followReadme(folder);
+    expectInstalled(await install(folder));
+    expectReport(await cmd(`node audit.mjs ${page}`, folder));
   });
 
   await check("b. --lang en", async () => {
@@ -254,18 +272,24 @@ try {
       break;
     }
     if (problem) skip("ZIP download", problem);
-    downloaded = await extract(file);
-    await followReadme(downloaded);
+    const copy = await extract(file);
+    const installed = await install(copy);
+    const npmProblem = npmNetworkProblem(installed);
+    if (npmProblem) skip("npm install", npmProblem);
+    if (onPullRequest) expect(installed.code === 0, "exit code 0", installed);
+    else expectInstalled(installed);
+    downloaded = copy;
+    expectDownloadedReport(await cmd(`node audit.mjs ${page}`, copy));
   });
 
   await check("d. node audit.mjs https://example.com in the downloaded copy", async () => {
     if (!downloaded) {
-      if (failed.some((name) => name.startsWith("d."))) throw new Error("not run: there is no downloaded copy, see above");
-      throw new Skipped("the ZIP was not downloaded");
+      if (failed.some((name) => name.startsWith("d."))) throw new Error("not run: there is no installed copy, see above");
+      throw new Skipped("the ZIP was not downloaded and installed");
     }
     const command = "node audit.mjs https://example.com";
     let result = await cmd(command, downloaded);
-    if (isReport(result)) return;
+    if (isDownloadedReport(result)) return;
     const rerun = await cmd(`${command} --json`, downloaded);
     let error;
     try {
@@ -277,7 +301,7 @@ try {
     if (problem) skip("https://example.com", problem);
     // The rerun worked, so the first problem may have been a short network failure.
     if (!error) result = await cmd(command, downloaded);
-    expectReport(result);
+    expectDownloadedReport(result);
   });
 
   const audit = `node audit.mjs ${page}`;
@@ -291,8 +315,8 @@ try {
       console.log(`Screen of ${name}, code page ${result.codePage}:`);
       console.log(result.stdout.split("\n").slice(0, 15).join("\n").replace(/^/gm, "  | "));
       expect(
-        result.code === 0 && result.stdout.includes("最該先修的") && !result.stdout.includes("\uFFFD"),
-        'exit code 0, "最該先修的" and no U+FFFD on the screen',
+        result.code === 0 && survived(result.stdout) && !result.stdout.includes("\uFFFD"),
+        `exit code 0, "${TOP_HEADING}", "${PAGE_TEXT}" and no U+FFFD on the screen`,
         result,
       );
       expect(!codePage || result.codePage === codePage, `code page ${codePage}, not ${result.codePage}`, result);

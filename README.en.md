@@ -111,7 +111,7 @@ Save the report to a file. The file is put in the same folder and replaces any f
 node audit.mjs https://example.com --lang en > report.txt
 ```
 
-On Windows, save the file from Command Prompt, not PowerShell. Open it by double-clicking it, which uses Notepad, not with the `type` command. Otherwise Chinese text becomes garbled.
+On Windows, save the file from Command Prompt, not PowerShell. Open it by double-clicking it, which uses Notepad, not with the `type` command. Otherwise Chinese and other non-English text becomes garbled.
 
 JSON, for other programs or an AI assistant:
 
@@ -220,7 +220,7 @@ npm run typecheck
 npm run build
 ```
 
-`bash scripts/ci.sh` runs every CI check. It needs gitleaks.
+`bash scripts/ci.sh` runs the Linux CI checks. It needs gitleaks. On Windows, after `npm install`, `node scripts/windows-check.mjs` runs the Windows check.
 
 Exit codes: 0 means the page was checked, whatever was found. 1 means it could not be checked.
 

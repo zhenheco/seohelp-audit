@@ -220,7 +220,7 @@ npm run typecheck
 npm run build
 ```
 
-`bash scripts/ci.sh` 會執行 CI 的所有檢查，需要先安裝 gitleaks。
+`bash scripts/ci.sh` 會執行 CI 的 Linux 檢查，需要先安裝 gitleaks。在 Windows 上，`npm install` 之後執行 `node scripts/windows-check.mjs`，會跑 Windows 檢查。
 
 結束代碼：0 表示網頁檢查完成，不管有沒有發現問題；1 表示無法檢查。
 

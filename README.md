@@ -111,6 +111,8 @@ node audit.mjs https://example.com --lang en
 node audit.mjs https://example.com > report.txt
 ```
 
+Windows 請在「命令提示字元」存檔，不要用 PowerShell。打開時在檔案上點兩下，用記事本看，不要用 `type` 指令，不然中文會變成亂碼。
+
 JSON 格式，可以交給其他程式或 AI 助理：
 
 ```

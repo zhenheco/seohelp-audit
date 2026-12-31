@@ -158,6 +158,9 @@ async function record(name, measure) {
 }
 const survived = (text) => text.includes(TOP_HEADING) && text.includes(PAGE_TEXT);
 
+const npmVersion = await cmd("npm -v", root);
+console.log(`Node.js ${process.version}, npm ${(npmVersion.stdout || npmVersion.stderr).trim()}`);
+
 const server = createServer((request, response) => {
   if (new URL(request.url, "http://localhost").pathname === "/") {
     response.setHeader("content-type", "text/html; charset=utf-8").end(PAGE);

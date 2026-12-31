@@ -111,6 +111,8 @@ Save the report to a file. The file is put in the same folder and replaces any f
 node audit.mjs https://example.com --lang en > report.txt
 ```
 
+On Windows, save the file from Command Prompt, not PowerShell. Open it by double-clicking it, which uses Notepad, not with the `type` command. Otherwise Chinese text becomes garbled.
+
 JSON, for other programs or an AI assistant:
 
 ```
